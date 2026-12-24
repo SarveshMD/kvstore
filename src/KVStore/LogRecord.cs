@@ -1,4 +1,3 @@
-
 using System.Buffers.Binary;
 using System.Text;
 
@@ -9,7 +8,6 @@ public class LogRecord
     private const int _headerLength = 21;
     private const int _intLength = 4;
     private const int _longLength = 8;
-    private const int _crcStartIndex = 0;
     private const int _timestampStartIndex = 4;
     private const int _keySizeStartIndex = 12;
     private const int _valSizeStartIndex = 16;
@@ -54,5 +52,23 @@ public class LogRecord
         val.CopyTo(s.Slice(valueStartIndex, valSize));
 
         return bytes;
+    }
+
+    public static LogRecord Decode(byte[] bytes)
+    {
+        ReadOnlySpan<byte> s = bytes;
+
+        long timestamp = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(_timestampStartIndex, _longLength));
+        int keySize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_keySizeStartIndex, _intLength));
+        int valSize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_valSizeStartIndex, _intLength));
+        byte isTombstoneByte = s[_tombstoneStartIndex];
+        int valueStartIndex = _headerLength + keySize;
+
+        bool isTombstone = isTombstoneByte == 1;
+
+        string key = Encoding.UTF8.GetString(s.Slice(_headerLength, keySize));
+        string value = Encoding.UTF8.GetString(s.Slice(valueStartIndex, valSize));
+
+        return new LogRecord(timestamp, isTombstone, key, value);
     }
 }
