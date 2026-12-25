@@ -66,21 +66,30 @@ public class LogRecord
 
         int recordSize = bytes.Length;
 
+        if (recordSize < _headerLength)
+        {
+            throw new InvalidDataException("Record Size is lower than Header Length");
+        }
+
         byte[] computedCrc32 = Crc32.Hash(s.Slice(_timestampStartIndex, recordSize - _intLength));
-        byte[] expectedCrc32 = new byte[4];
+        ReadOnlySpan<byte> storedCrc32 = s.Slice(_crcStartIndex, _intLength);
 
-        s.Slice(_crcStartIndex, _intLength).CopyTo(expectedCrc32);
-
-        bool crcMatch = computedCrc32.AsSpan().SequenceEqual(expectedCrc32);
+        bool crcMatch = storedCrc32.SequenceEqual(computedCrc32);
 
         if (!crcMatch)
         {
-            // error
+            throw new InvalidDataException("Computed and Stored Crc32 values do not match");
         }
 
         long timestamp = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(_timestampStartIndex, _longLength));
         int keySize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_keySizeStartIndex, _intLength));
         int valSize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_valSizeStartIndex, _intLength));
+
+        if (keySize < 0 || valSize < 0 || (_headerLength + keySize + valSize) != recordSize)
+        {
+            throw new InvalidDataException("Invalid Key/Value Sizes");
+        }
+
         byte isTombstoneByte = s[_tombstoneStartIndex];
         int valueStartIndex = _headerLength + keySize;
 
