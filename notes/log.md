@@ -15,3 +15,15 @@
     ](https://www.youtube.com/watch?v=izG7qT0EpBw)
   - NeetCode150: 2D-DP/Combinatorics: Unique Paths
   - next step: implement CRC and add tests for it, and thoroughly test `LogRecord`
+
+- _25th December 2026_
+  - Implemented CRC using `Crc32.Hash()`
+  - Added `InvalidDataException` for invalid input `byte[]` inside `Decode` method
+  - Added a lot of tests for LogRecord Decode class, with `Theory` and `InlineData` and for multiple error paths
+  - Tested Crc32 invalidating bad `byte[]` thoroughly
+  - Cloned `microsoft/garnet`. Read a fixed issue (#62). Learned what `PX` is
+  - NeetCode150: 2D-DP: Longest Common Subsequence
+  - next steps:
+    - read DDIA chapter 2
+    - learn how to write encoded records (`byte[]`) to files, and how to read them back
+    - start implementing LogFile class

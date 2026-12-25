@@ -102,7 +102,6 @@ public class LogRecordTests
     [InlineData(22)]
     [InlineData(29)]
     [InlineData(30)]
-    // [InlineData(31)]
     public void Decode_OnTruncatedBytesGreaterThanHeaderSize_ThrowsInvalidDataException(int length)
     {
         LogRecord logRecord = new(1024, false, "abcde", "fghij"); // 21 + 10 = 31 bytes
