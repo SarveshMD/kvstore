@@ -85,13 +85,18 @@ public class LogRecord
         int keySize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_keySizeStartIndex, _intLength));
         int valSize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_valSizeStartIndex, _intLength));
 
-        if (keySize < 0 || valSize < 0 || (_headerLength + keySize + valSize) != recordSize)
+        if (keySize < 0 || valSize < 0 || ((long)_headerLength + keySize + valSize) != recordSize)
         {
             throw new InvalidDataException("Invalid Key/Value Sizes");
         }
 
         byte isTombstoneByte = s[_tombstoneStartIndex];
         int valueStartIndex = _headerLength + keySize;
+
+        if (isTombstoneByte != 1 && isTombstoneByte != 0)
+        {
+            throw new InvalidDataException("Tombstone byte cannot be non-0/1");
+        }
 
         bool isTombstone = isTombstoneByte == 1;
 
