@@ -26,7 +26,30 @@ public class LogRecordTests
         byte[] decodedLogBytes = decodedLogRecord.Encode();
 
         logRecord.Should().BeEquivalentTo(decodedLogRecord);
-        bytes.Should().BeEqualTo(decodedLogBytes);
+        bytes.AsSpan().SequenceEqual(decodedLogBytes).Should().BeTrue();
     }
 
+    [Fact]
+    public void TestIdenticalCrc()
+    {
+        LogRecord logRecordOne = new(19842343, true, "hello", "world");
+        LogRecord logRecordTwo = new(19842343, true, "hello", "world");
+
+        byte[] bytesOfOne = logRecordOne.Encode();
+        byte[] bytesOfTwo = logRecordTwo.Encode();
+
+        bytesOfOne.AsSpan().SequenceEqual(bytesOfTwo).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TestDifferentCrc()
+    {
+        LogRecord logRecordOne = new(19842343, true, "hello", "world");
+        LogRecord logRecordTwo = new(19842343, false, "hello", "world");
+
+        byte[] bytesOfOne = logRecordOne.Encode();
+        byte[] bytesOfTwo = logRecordTwo.Encode();
+
+        bytesOfOne.SequenceEqual(bytesOfTwo).Should().BeFalse();
+    }
 }
