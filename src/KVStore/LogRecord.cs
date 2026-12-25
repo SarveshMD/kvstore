@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO.Hashing;
 using System.Text;
 
 namespace KVStore;
@@ -8,6 +9,7 @@ public class LogRecord
     private const int _headerLength = 21;
     private const int _intLength = 4;
     private const int _longLength = 8;
+    private const int _crcStartIndex = 0;
     private const int _timestampStartIndex = 4;
     private const int _keySizeStartIndex = 12;
     private const int _valSizeStartIndex = 16;
@@ -31,14 +33,16 @@ public class LogRecord
         byte[] key = Encoding.UTF8.GetBytes(Key);
         byte[] val = Encoding.UTF8.GetBytes(Value);
 
+
         int keySize = key.Length;
         int valSize = val.Length;
+        int recordSize = _headerLength + keySize + valSize;
 
         int valueStartIndex = _headerLength + keySize;
 
         byte isTombstoneByte = (byte)(IsTombstone ? 1 : 0);
 
-        byte[] bytes = new byte[_headerLength + keySize + valSize];
+        byte[] bytes = new byte[recordSize];
 
         Span<byte> s = bytes;
 
@@ -51,12 +55,28 @@ public class LogRecord
         key.CopyTo(s.Slice(_headerLength, keySize));
         val.CopyTo(s.Slice(valueStartIndex, valSize));
 
+        Crc32.Hash(s.Slice(_timestampStartIndex, recordSize - _intLength), s.Slice(_crcStartIndex, _intLength));
+
         return bytes;
     }
 
     public static LogRecord Decode(byte[] bytes)
     {
         ReadOnlySpan<byte> s = bytes;
+
+        int recordSize = bytes.Length;
+
+        byte[] computedCrc32 = Crc32.Hash(s.Slice(_timestampStartIndex, recordSize - _intLength));
+        byte[] expectedCrc32 = new byte[4];
+
+        s.Slice(_crcStartIndex, _intLength).CopyTo(expectedCrc32);
+
+        bool crcMatch = computedCrc32.AsSpan().SequenceEqual(expectedCrc32);
+
+        if (!crcMatch)
+        {
+            // error
+        }
 
         long timestamp = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(_timestampStartIndex, _longLength));
         int keySize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_keySizeStartIndex, _intLength));
