@@ -21,9 +21,17 @@
   - Added `InvalidDataException` for invalid input `byte[]` inside `Decode` method
   - Added a lot of tests for LogRecord Decode class, with `Theory` and `InlineData` and for multiple error paths
   - Tested Crc32 invalidating bad `byte[]` thoroughly
-  - Cloned `microsoft/garnet`. Read a fixed issue (#62). Learned what `PX` is
+  - Cloned `microsoft/garnet`. Read an old fixed issue (#62). Learned what `PX` is
   - NeetCode150: 2D-DP: Longest Common Subsequence
   - next steps:
     - read DDIA chapter 2
     - learn how to write encoded records (`byte[]`) to files, and how to read them back
     - start implementing LogFile class
+
+- _26th December 2026_
+  - Read a bit of Chapter 2 of DDIA
+  - NeetCode150: 2D-DP: Best Time to Buy & Sell Stock with Cooldown
+  - Add skeleton LogFile.cs with constructor
+  - next steps:
+    - implement Append and ReadAt methods of LogFile
+    - read about reliability and fault tolerance
