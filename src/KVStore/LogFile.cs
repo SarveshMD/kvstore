@@ -3,11 +3,11 @@ namespace KVStore;
 
 public class LogFile
 {
-    public FileStream FileStream { get; }
+    private readonly FileStream _stream;
 
     public LogFile(string filePath)
     {
-        FileStream = new FileStream(
+        _stream = new FileStream(
             path: filePath,
             mode: FileMode.OpenOrCreate,
             access: FileAccess.ReadWrite
@@ -16,13 +16,31 @@ public class LogFile
 
     public long Append(LogRecord logRecord)
     {
-        // byte[] bytes = logRecord.Encode();
+        byte[] bytes = logRecord.Encode();
 
-        return 0;
+        long endPosition = _stream.Seek(0, SeekOrigin.End);
+
+        _stream.Write(bytes);
+
+        return endPosition;
     }
 
     public LogRecord ReadAt(long position)
     {
-        return new LogRecord(1, false, "a", "b");
+        byte[] headerBytes = new byte[LogRecord.HeaderLength];
+        Span<byte> headerSpan = headerBytes;
+
+        _stream.Seek(position, SeekOrigin.Begin);
+        _stream.ReadExactly(headerSpan);
+
+        int recordSize = LogRecord.GetRecordSize(headerSpan);
+
+        byte[] recordBytes = new byte[recordSize];
+        Span<byte> recordSpan = recordBytes;
+
+        _stream.Seek(position, SeekOrigin.Begin);
+        _stream.ReadExactly(recordSpan);
+
+        return LogRecord.Decode(recordBytes);
     }
 }

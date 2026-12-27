@@ -6,7 +6,7 @@ namespace KVStore;
 
 public class LogRecord
 {
-    private const int _headerLength = 21;
+    public const int HeaderLength = 21;
     private const int _intLength = 4;
     private const int _longLength = 8;
     private const int _crcStartIndex = 0;
@@ -36,9 +36,9 @@ public class LogRecord
 
         int keySize = key.Length;
         int valSize = val.Length;
-        int recordSize = _headerLength + keySize + valSize;
+        int recordSize = HeaderLength + keySize + valSize;
 
-        int valueStartIndex = _headerLength + keySize;
+        int valueStartIndex = HeaderLength + keySize;
 
         byte isTombstoneByte = (byte)(IsTombstone ? 1 : 0);
 
@@ -52,7 +52,7 @@ public class LogRecord
 
         s[_tombstoneStartIndex] = isTombstoneByte;
 
-        key.CopyTo(s.Slice(_headerLength, keySize));
+        key.CopyTo(s.Slice(HeaderLength, keySize));
         val.CopyTo(s.Slice(valueStartIndex, valSize));
 
         Crc32.Hash(s.Slice(_timestampStartIndex, recordSize - _intLength), s.Slice(_crcStartIndex, _intLength));
@@ -66,7 +66,7 @@ public class LogRecord
 
         int recordSize = bytes.Length;
 
-        if (recordSize < _headerLength)
+        if (recordSize < HeaderLength)
         {
             throw new InvalidDataException("Record Size is lower than Header Length");
         }
@@ -85,13 +85,13 @@ public class LogRecord
         int keySize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_keySizeStartIndex, _intLength));
         int valSize = BinaryPrimitives.ReadInt32LittleEndian(s.Slice(_valSizeStartIndex, _intLength));
 
-        if (keySize < 0 || valSize < 0 || ((long)_headerLength + keySize + valSize) != recordSize)
+        if (keySize < 0 || valSize < 0 || ((long)HeaderLength + keySize + valSize) != recordSize)
         {
             throw new InvalidDataException("Invalid Key/Value Sizes");
         }
 
         byte isTombstoneByte = s[_tombstoneStartIndex];
-        int valueStartIndex = _headerLength + keySize;
+        int valueStartIndex = HeaderLength + keySize;
 
         if (isTombstoneByte != 1 && isTombstoneByte != 0)
         {
@@ -100,9 +100,22 @@ public class LogRecord
 
         bool isTombstone = isTombstoneByte == 1;
 
-        string key = Encoding.UTF8.GetString(s.Slice(_headerLength, keySize));
+        string key = Encoding.UTF8.GetString(s.Slice(HeaderLength, keySize));
         string value = Encoding.UTF8.GetString(s.Slice(valueStartIndex, valSize));
 
         return new LogRecord(timestamp, isTombstone, key, value);
+    }
+
+    public static int GetRecordSize(ReadOnlySpan<byte> headerSpan)
+    {
+        int keySize = BinaryPrimitives.ReadInt32LittleEndian(headerSpan.Slice(_keySizeStartIndex, _intLength));
+        int valSize = BinaryPrimitives.ReadInt32LittleEndian(headerSpan.Slice(_valSizeStartIndex, _intLength));
+
+        if (keySize < 0 || valSize < 0)
+        {
+            throw new InvalidDataException("Invalid header - negative keySize or valSize");
+        }
+
+        return HeaderLength + keySize + valSize;
     }
 }
