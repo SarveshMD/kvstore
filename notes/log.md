@@ -35,3 +35,12 @@
   - next steps:
     - implement Append and ReadAt methods of LogFile
     - read about reliability and fault tolerance
+
+- _27th December 2026_
+  - NeetCode150: 2D-DP: Coin Change II
+  - Implement `LogFile.Append`, `LogFile.ReadAt`, `LogRecord.GetRecordSize`
+  - Write a few tests for `LogRecord.GetRecordSize` (passed)
+  - next steps:
+    - (from yesterday): read about reliability and fault tolerance
+    - write tests for `LogFile.Append` and `LogFile.ReadAt`
+    - think about `PUT`, `GET` and `DELETE`
