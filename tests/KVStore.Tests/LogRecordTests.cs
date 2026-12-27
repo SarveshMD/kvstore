@@ -214,4 +214,46 @@ public class LogRecordTests
         Action act = () => LogRecord.Decode(bytes);
         act.Should().Throw<InvalidDataException>().WithMessage("Tombstone byte cannot be non-0/1");
     }
+
+    [Theory]
+    [InlineData(1000, false, "abc", "def")]
+    [InlineData(1000, true, "ab", "de")]
+    [InlineData(12345, true, "empty", "")]
+    [InlineData(67890, false, "", "")]
+    [InlineData(10439, false, "key", "value")]
+    public void GetRecordSize_OnValidHeaders_ReturnsCorrectSize(long timestamp, bool isTombstone, string key, string value)
+    {
+        LogRecord logRecord = new(timestamp, isTombstone, key, value);
+
+        int expectedRecordSize = LogRecord.HeaderLength + key.Length + value.Length;
+
+        byte[] bytes = logRecord.Encode();
+        ReadOnlySpan<byte> s = bytes;
+
+        int returnedRecordSize = LogRecord.GetRecordSize(s[..LogRecord.HeaderLength]);
+
+        returnedRecordSize.Should().Be(expectedRecordSize);
+    }
+
+    [Theory]
+    [InlineData(-1, 2)]
+    [InlineData(2, -1)]
+    [InlineData(-1, -2)]
+    [InlineData(-104, 234)]
+    public void GetRecordSize_OnInvalidKeyValueSizes_ThrowsInvalidDataException(int keySize, int valSize)
+    {
+        LogRecord logRecord = new(1024, false, "ab", "cd");
+
+        byte[] bytes = logRecord.Encode();
+        Span<byte> s = bytes;
+
+        BinaryPrimitives.WriteInt32LittleEndian(s[12..16], keySize);
+        BinaryPrimitives.WriteInt32LittleEndian(s[16..20], valSize);
+
+        // couldn't use s[..LogRecord.HeaderLength] because spans cannot be passed into lambda functions
+
+        Action action = () => LogRecord.GetRecordSize(bytes.AsSpan()[..LogRecord.HeaderLength]);
+
+        action.Should().Throw<InvalidDataException>().WithMessage("Invalid header - negative keySize or valSize");
+    }
 }
