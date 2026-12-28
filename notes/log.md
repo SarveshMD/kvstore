@@ -44,3 +44,11 @@
     - (from yesterday): read about reliability and fault tolerance
     - write tests for `LogFile.Append` and `LogFile.ReadAt`
     - think about `PUT`, `GET` and `DELETE`
+
+- _28th December 2026_
+  - Add `LogFile.Dispose`, write `LogFileTests.cs` (passed)
+  - Decide on `PUT`, `GET`, `DELETE` design and tests
+  - NeetCode150: 2D-DP: Target Sum (brute force, top-down dp, bottom-up dp)
+  - next steps:
+    - (past): read DDIA
+    - implement the kvstore engine class with `PUT`, `GET`, `DELETE`
