@@ -1,7 +1,7 @@
 
 namespace KVStore;
 
-public class LogFile
+public sealed class LogFile : IDisposable
 {
     private readonly FileStream _stream;
 
@@ -42,5 +42,10 @@ public class LogFile
         _stream.ReadExactly(recordSpan);
 
         return LogRecord.Decode(recordBytes);
+    }
+
+    public void Dispose()
+    {
+        _stream.Dispose();
     }
 }
