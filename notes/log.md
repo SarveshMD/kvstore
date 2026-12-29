@@ -52,3 +52,13 @@
   - next steps:
     - (past): read DDIA
     - implement the kvstore engine class with `PUT`, `GET`, `DELETE`
+
+- _29th December 2026_
+  - Create `KVEngine` class with methods `KVEngine.Put`, `KVEngine.Get` and `KVEngine.Delete`
+  - Write `KVEngine.Tests` class and unit test KVEngine methods (passed)
+  - NeetCode150: Greedy: Maximum Subarray
+  - Read DDIA: Reliability and Fault Tolerance
+  - next steps:
+    - write a test in `KVEngine.Tests` that fails, because currently KVEngine can't rebuild its dictionary `_index` when reopening a log file
+    - implement building the `Dictionary<string,long>` in `KVEngine` constructor when reopening a log file
+    - test the reconstructed `KVEngine._index`
