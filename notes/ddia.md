@@ -63,3 +63,15 @@
   - load shedding
   - backpressure
   - head-of-line blocking (a big slow truck in front blocking a fast car in a single lane)
+
+- Faults and Failures
+  - faults are when a part / component of a system stops working correctly, and are sometimes tolerable (in fault tolerant systems)
+  - failures are when a system completely stops working as a whole.
+  - they're the same when looked at from different levels:
+    - say in a backend service, a redis server used as a cache for quick reads goes down.
+    - in this case, when looking at the cache as a service, the server has failed. the entire cache system is down.
+    - but when you look at it from a higher level of the whole backend service, a fault has occurred in the cache service.
+    - if the system falls back to reading from the database, the system hasn't failed. it has had a fault, and it's a tolerable fault.
+
+- Reliability
+  - A reliable system keeps working correctly even after an unexpected event, or something that was not supposed to happen, occurs.
