@@ -35,6 +35,11 @@ public sealed class LogFile : IDisposable
 
         int recordSize = LogRecord.GetRecordSize(headerSpan);
 
+        if (recordSize > _stream.Length - position)
+        {
+            throw new EndOfStreamException();
+        }
+
         byte[] recordBytes = new byte[recordSize];
         Span<byte> recordSpan = recordBytes;
 
@@ -50,7 +55,26 @@ public sealed class LogFile : IDisposable
 
         while (position < _stream.Length)
         {
-            LogRecord record = ReadAt(position);
+            LogRecord record;
+
+            try
+            {
+                record = ReadAt(position);
+            }
+            catch (EndOfStreamException)
+            {
+                _stream.SetLength(position);
+                break;
+            }
+            catch (InvalidDataException ex) when (
+                ex.Message == LogRecord.CrcMismatchErrorMessage &&
+                _stream.Position == _stream.Length
+            )
+            {
+                _stream.SetLength(position);
+                break;
+            }
+
             long next = _stream.Position;
 
             yield return (record, position);

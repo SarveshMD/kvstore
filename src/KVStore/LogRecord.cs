@@ -14,6 +14,7 @@ public class LogRecord
     private const int _keySizeStartIndex = 12;
     private const int _valSizeStartIndex = 16;
     private const int _tombstoneStartIndex = 20;
+    public const string CrcMismatchErrorMessage = "Computed and Stored Crc32 values do not match";
 
     public long Timestamp { get; }
     public bool IsTombstone { get; }
@@ -78,7 +79,7 @@ public class LogRecord
 
         if (!crcMatch)
         {
-            throw new InvalidDataException("Computed and Stored Crc32 values do not match");
+            throw new InvalidDataException(CrcMismatchErrorMessage);
         }
 
         long timestamp = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(_timestampStartIndex, _longLength));
@@ -108,14 +109,21 @@ public class LogRecord
 
     public static int GetRecordSize(ReadOnlySpan<byte> headerSpan)
     {
-        int keySize = BinaryPrimitives.ReadInt32LittleEndian(headerSpan.Slice(_keySizeStartIndex, _intLength));
-        int valSize = BinaryPrimitives.ReadInt32LittleEndian(headerSpan.Slice(_valSizeStartIndex, _intLength));
+        long keySize = BinaryPrimitives.ReadInt32LittleEndian(headerSpan.Slice(_keySizeStartIndex, _intLength));
+        long valSize = BinaryPrimitives.ReadInt32LittleEndian(headerSpan.Slice(_valSizeStartIndex, _intLength));
 
         if (keySize < 0 || valSize < 0)
         {
             throw new InvalidDataException("Invalid header - negative keySize or valSize");
         }
 
-        return HeaderLength + keySize + valSize;
+        long res = HeaderLength + keySize + valSize;
+
+        if (res > int.MaxValue)
+        {
+            throw new InvalidDataException($"Record Size greater than int.MaxValue: {int.MaxValue}");
+        }
+
+        return (int)res;
     }
 }
