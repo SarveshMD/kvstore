@@ -190,6 +190,125 @@ public sealed class KVEngineTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(0)]  // value byte (considering 0-indexed from the end - this flips the last byte) (last byte in record)
+    [InlineData(15)] // key byte
+    [InlineData(16)] // tombstone byte
+    [InlineData(32)] // timestamp byte
+    [InlineData(36)] // crc byte (first byte in record)
+    public void KVEngine_FlippingLastRecordBytes_DropsCorruptRecordFromFileAndPreservesValidRecords(int distanceFromEnd)
+    {
+        string tmpFilePath = Path.GetTempFileName();
+
+        string key1 = "The Hunger Games";
+        string val1 = "Catching Fire";
+
+        string key2 = "Avengers"; // length: 8
+        string val2 = "Doomsday"; // length: 8
+        // total record length = 21 + 8 + 8 = 37
+
+        string key3 = "Dune";
+        string val3 = "Part Two";
+
+        try
+        {
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Put(key1, val1);
+                engine.Put(key2, val2);
+            }
+
+            using (var stream = new FileStream(
+                path: tmpFilePath,
+                mode: FileMode.Open,
+                access: FileAccess.ReadWrite
+            ))
+            {
+                long offset = stream.Length - distanceFromEnd - 1; // offset from start of file
+                stream.Position = offset;
+
+                int curr = stream.ReadByte();
+                curr.Should().NotBe(-1, "the offset to corrupt must be inside the file");
+
+                stream.Position = offset;
+                stream.WriteByte((byte)(curr ^ 0xFF));
+            }
+
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Get(key1).Should().Be(val1);
+                engine.Get(key2).Should().BeNull();
+                engine.Put(key3, val3);
+            }
+
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Get(key1).Should().Be(val1);
+                engine.Get(key2).Should().BeNull();
+                engine.Get(key3).Should().Be(val3);
+            }
+        }
+        finally
+        {
+            File.Delete(tmpFilePath);
+        }
+    }
+
+
+    [Theory]
+    [InlineData(0)] // crc
+    [InlineData(4)] // timestamp
+    [InlineData(20)] // tombstone
+    [InlineData(30)] // key
+    [InlineData(40)] // value
+    public void KVEngine_FlippingFirstRecordBytes_ThrowsImmediately(int offset)
+    {
+        string tmpFilePath = Path.GetTempFileName();
+
+        string key1 = "The Hunger Games"; // length: 16
+        string val1 = "Catching Fire"; // length: 13
+        // total record length: 21 + 16 + 13 = 50
+
+        string key2 = "Avengers";
+        string val2 = "Doomsday";
+
+        try
+        {
+            long fileLength;
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Put(key1, val1);
+                engine.Put(key2, val2);
+            }
+
+            using (var stream = new FileStream(
+                path: tmpFilePath,
+                mode: FileMode.Open,
+                access: FileAccess.ReadWrite
+            ))
+            {
+                fileLength = stream.Length;
+                stream.Position = offset;
+
+                int curr = stream.ReadByte();
+                curr.Should().NotBe(-1, "the offset to corrupt must be inside the file");
+
+                stream.Position = offset;
+                stream.WriteByte((byte)(curr ^ 0xFF));
+            }
+
+            Action action = () => new KVEngine(tmpFilePath);
+
+            action.Should().Throw<InvalidDataException>();
+
+            new FileInfo(tmpFilePath).Length.Should().Be(fileLength);
+        }
+        finally
+        {
+            File.Delete(tmpFilePath);
+        }
+    }
+
     public void Dispose()
     {
         _kvEngine.Dispose();
