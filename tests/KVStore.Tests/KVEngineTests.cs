@@ -51,7 +51,7 @@ public sealed class KVEngineTests : IDisposable
 
         var returnedVal = _kvEngine.Get(nonExistentKey);
 
-        returnedVal.Should().Be(null);
+        returnedVal.Should().BeNull();
     }
 
     [Fact]
@@ -64,7 +64,67 @@ public sealed class KVEngineTests : IDisposable
         _kvEngine.Delete(key);
         var returnedVal = _kvEngine.Get(key);
 
-        returnedVal.Should().Be(null);
+        returnedVal.Should().BeNull();
+    }
+
+    [Fact]
+    public void GetAfterReopen_ReturnsCorrectValue()
+    {
+        string tmpFilePath = Path.GetTempFileName();
+
+        string key = "the hunger games";
+        string val = "sunrise on the reaping";
+
+        try
+        {
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Put(key, val);
+            }
+
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Get(key).Should().Be(val);
+            }
+        }
+        finally
+        {
+            File.Delete(tmpFilePath);
+        }
+    }
+
+    [Fact]
+    public void GetAfterReopen_InvalidatesDeletedAndKeepsLatest_ReturnsCorrectValues()
+    {
+        string tmpFilePath = Path.GetTempFileName();
+
+        string key1 = "The Hunger Games";
+        string val1 = "Catching Fire";
+        string latestVal1 = "Sunrise on the Reaping";
+
+        string key2 = "Avengers";
+        string val2 = "Doomsday";
+
+        try
+        {
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Put(key1, val1); // { "The Hunger Games": "Catching Fire" }
+                engine.Put(key2, val2); // { "Avengers": "Doomsday" }
+                engine.Put(key1, latestVal1); // { "The Hunger Games": "Sunrise on the Reaping" }
+                engine.Delete(key2); // { DEL "Avengers" }
+            }
+
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Get(key1).Should().Be(latestVal1);
+                engine.Get(key2).Should().BeNull();
+            }
+        }
+        finally
+        {
+            File.Delete(tmpFilePath);
+        }
     }
 
     public void Dispose()
