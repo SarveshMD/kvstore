@@ -67,13 +67,17 @@ public sealed class KVEngineTests : IDisposable
         returnedVal.Should().BeNull();
     }
 
-    [Fact]
-    public void GetAfterReopen_ReturnsCorrectValue()
+    [Theory]
+    [InlineData("harry", "potter")]
+    [InlineData("abcd", "efgh")]
+    [InlineData("empty value", "")]
+    [InlineData("", "empty key")]
+    [InlineData("an absurdly long key : 239487 ikvnqpo2384u93284 u982vlakj-3982 u(*&2394(!$_!+]/\\ \n /t\t))",
+    "a normal sized value")]
+    [InlineData("non-ascii 💀😶‍🌫️🤦✨🙄", "ГлавнаяТопКаталогСоревнованияТренировкиАрхивГруппыРейтингEduAPIКалендарьПомощь")]
+    public void GetAfterReopen_ReturnsCorrectValue(string key, string val)
     {
         string tmpFilePath = Path.GetTempFileName();
-
-        string key = "the hunger games";
-        string val = "sunrise on the reaping";
 
         try
         {
