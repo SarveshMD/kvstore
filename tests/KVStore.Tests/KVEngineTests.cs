@@ -131,6 +131,65 @@ public sealed class KVEngineTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(1)] // just the last byte of val
+    [InlineData(16)] // all of key + val
+    [InlineData(25)] // KeySize, ValSize, tombstone, key, val
+    [InlineData(36)] // three bytes of CRC, TimeStamp, KeySize, ValSize, tombstone, key, val
+    [InlineData(37)] // the whole record
+    public void KVEngine_TornWrite_DropsCorruptRecordFromFileAndPreservesValidRecords(int chopLength)
+    {
+        string tmpFilePath = Path.GetTempFileName();
+
+        string key1 = "The Hunger Games";
+        string val1 = "Catching Fire";
+
+        string key2 = "Avengers"; // length: 8
+        string val2 = "Doomsday"; // length: 8
+        // total record length = 21 + 8 + 8 = 37 (maximum safe bytes to chop)
+
+        string key3 = "Dune";
+        string val3 = "Part Two";
+
+        try
+        {
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Put(key1, val1);
+                engine.Put(key2, val2);
+            }
+
+            // chop chopLength bytes off
+            using (var stream = new FileStream(
+                path: tmpFilePath,
+                mode: FileMode.Open,
+                access: FileAccess.Write
+            ))
+            {
+                long newLength = Math.Max(0, stream.Length - chopLength);
+                stream.SetLength(newLength);
+            }
+
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Get(key1).Should().Be(val1);
+                engine.Get(key2).Should().BeNull();
+                engine.Put(key3, val3);
+            }
+
+            using (var engine = new KVEngine(tmpFilePath))
+            {
+                engine.Get(key1).Should().Be(val1);
+                engine.Get(key2).Should().BeNull();
+                engine.Get(key3).Should().Be(val3);
+            }
+        }
+        finally
+        {
+            File.Delete(tmpFilePath);
+        }
+    }
+
     public void Dispose()
     {
         _kvEngine.Dispose();
