@@ -9,6 +9,26 @@ public sealed class KVEngine : IDisposable
     {
         _logFile = new LogFile(filePath);
         _index = [];
+
+        try
+        {
+            foreach (var (record, pos) in _logFile.Scan())
+            {
+                if (record.IsTombstone)
+                {
+                    _index.Remove(record.Key);
+                }
+                else
+                {
+                    _index[record.Key] = pos;
+                }
+            }
+        }
+        catch (Exception)
+        {
+            _logFile.Dispose();
+            throw;
+        }
     }
 
     public void Put(string key, string value)

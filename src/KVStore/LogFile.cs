@@ -44,6 +44,20 @@ public sealed class LogFile : IDisposable
         return LogRecord.Decode(recordBytes);
     }
 
+    public IEnumerable<(LogRecord, long)> Scan()
+    {
+        long position = 0;
+
+        while (position < _stream.Length)
+        {
+            LogRecord record = ReadAt(position);
+            long next = _stream.Position;
+
+            yield return (record, position);
+            position = next;
+        }
+    }
+
     public void Dispose()
     {
         _stream.Dispose();
