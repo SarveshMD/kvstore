@@ -62,3 +62,18 @@
     - write a test in `KVEngine.Tests` that fails, because currently KVEngine can't rebuild its dictionary `_index` when reopening a log file
     - implement building the `Dictionary<string,long>` in `KVEngine` constructor when reopening a log file
     - test the reconstructed `KVEngine._index`
+
+- _30th December 2026_
+  - Write a few tests in `KVEngine.Tests` that break without rebuilding `KVEngine._index`
+  - Implement rebuilding the `_index` in constructor. Implement `LogFile.Scan` method. Learn about `yield return`
+  - NeetCode150: 2DDP: Interleaving String (brute force, top-down dp)
+
+- _31st December 2026_
+  - NeetCode150: 2DDP: Interleaving String (bottom-up dp, then optimized to time and space complexity of O(pq) from O(pqr))
+  - Read the original `Bitcask` paper.
+  - Read _Navigating Large, Unfamiliar Codebases_ blog post
+  - Read about Software Design Patterns (MVC, MVVM, MVT and such)
+  - next steps:
+    - basic CI: github actions
+    - decide how to measure throughput: a simple C# console application right here inside `kvstore/` ?
+    - read DDIA chap2. finish and write some notes
